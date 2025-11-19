@@ -1,10 +1,11 @@
 import datetime
 import pathlib
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 import sqlalchemy as sa
 from pydantic import BaseModel
 from sqlalchemy import orm
+from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy_utils import aggregated
 
 from trapdata import constants
@@ -14,6 +15,10 @@ from trapdata.common.filemanagement import (
     get_image_timestamp,
 )
 from trapdata.db import Base, get_session
+
+if TYPE_CHECKING:
+    from trapdata.db.models.detections import DetectedObject
+    from trapdata.db.models.events import MonitoringSession
 
 
 class CaptureListItem(BaseModel):
@@ -39,18 +44,18 @@ class CaptureDetail(CaptureListItem):
 class TrapImage(Base):
     __tablename__ = "images"
 
-    id = sa.Column(sa.Integer, primary_key=True)
-    monitoring_session_id = sa.Column(sa.ForeignKey("monitoring_sessions.id"))
-    base_path = sa.Column(sa.String(255))
-    path = sa.Column(sa.String(255))
-    timestamp = sa.Column(sa.DateTime(timezone=True))
-    filesize = sa.Column(sa.Integer)
-    last_read = sa.Column(sa.DateTime)
-    last_processed = sa.Column(sa.DateTime)
-    in_queue = sa.Column(sa.Boolean, default=False)
-    notes = sa.Column(sa.JSON)
-    width = sa.Column(sa.Integer)
-    height = sa.Column(sa.Integer)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    monitoring_session_id: Mapped[Optional[int]] = mapped_column(sa.ForeignKey("monitoring_sessions.id"))
+    base_path: Mapped[Optional[str]] = mapped_column(sa.String(255))
+    path: Mapped[Optional[str]] = mapped_column(sa.String(255))
+    timestamp: Mapped[Optional[datetime.datetime]] = mapped_column(sa.DateTime(timezone=True))
+    filesize: Mapped[Optional[int]] = mapped_column(sa.Integer)
+    last_read: Mapped[Optional[datetime.datetime]] = mapped_column(sa.DateTime)
+    last_processed: Mapped[Optional[datetime.datetime]] = mapped_column(sa.DateTime)
+    in_queue: Mapped[bool] = mapped_column(sa.Boolean, default=False)
+    notes: Mapped[Optional[dict]] = mapped_column(sa.JSON)
+    width: Mapped[Optional[int]] = mapped_column(sa.Integer)
+    height: Mapped[Optional[int]] = mapped_column(sa.Integer)
     # position
     # diag
     # centroid
@@ -100,14 +105,14 @@ class TrapImage(Base):
             session.commit()
 
     # @TODO let's keep the precious detected objects, even if the Monitoring Session or Image is deleted?
-    detected_objects = orm.relationship(
+    detected_objects: Mapped[list[DetectedObject]] = orm.relationship(
         "DetectedObject",
         back_populates="image",
         cascade="all, delete-orphan",  # @TODO no! do not delete orphans? processing time is precious
         lazy="joined",
     )
 
-    monitoring_session = orm.relationship(
+    monitoring_session: Mapped[Optional[MonitoringSession]] = orm.relationship(
         "MonitoringSession",
         back_populates="images",
         lazy="joined",

@@ -6,6 +6,7 @@ import PIL.Image
 import sqlalchemy as sa
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import orm
+from sqlalchemy.orm import Mapped, mapped_column
 
 from trapdata import constants, db
 from trapdata.common.filemanagement import absolute_path, construct_exif, save_image
@@ -42,50 +43,50 @@ class DetectionDetail(DetectionListItem):
     source_image_path: Optional[pathlib.Path]
     timestamp: Optional[str]
     bbox_center: Optional[tuple[int, int]]
-    area_pixels: Optional[int]
+    area_pixels: Optional[float]
 
 
 class DetectedObject(db.Base):
     __tablename__ = "detections"
 
-    id = sa.Column(sa.Integer, primary_key=True)
-    image_id = sa.Column(sa.ForeignKey("images.id"))
-    monitoring_session_id = sa.Column(sa.ForeignKey("monitoring_sessions.id"))
-    bbox = sa.Column(sa.JSON)
-    area_pixels = sa.Column(sa.Integer)
-    path = sa.Column(
+    id: Mapped[int] = mapped_column(primary_key=True)
+    image_id: Mapped[Optional[int]] = mapped_column(sa.ForeignKey("images.id"))
+    monitoring_session_id: Mapped[Optional[int]] = mapped_column(sa.ForeignKey("monitoring_sessions.id"))
+    bbox: Mapped[Optional[dict]] = mapped_column(sa.JSON)
+    area_pixels: Mapped[Optional[int]] = mapped_column(sa.Integer)
+    path: Mapped[Optional[str]] = mapped_column(
         sa.String(255)
     )  # @TODO currently these are absolute paths to help the pytorch dataloader, but relative would be ideal
-    timestamp = sa.Column(
+    timestamp: Mapped[Optional[datetime.datetime]] = mapped_column(
         sa.DateTime(timezone=True)
     )  # @TODO add migration for these fields
-    source_image_width = sa.Column(sa.Integer)
-    source_image_height = sa.Column(sa.Integer)
-    source_image_previous_frame = sa.Column(sa.Integer)
-    specific_label = sa.Column(sa.String(255))
-    specific_label_score = sa.Column(sa.Numeric(asdecimal=False))
-    binary_label = sa.Column(sa.String(255))
-    binary_label_score = sa.Column(sa.Numeric(asdecimal=False))
-    last_detected = sa.Column(sa.DateTime)
-    model_name = sa.Column(sa.String(255))
-    in_queue = sa.Column(sa.Boolean, default=False)
-    notes = sa.Column(sa.JSON)
+    source_image_width: Mapped[Optional[int]] = mapped_column(sa.Integer)
+    source_image_height: Mapped[Optional[int]] = mapped_column(sa.Integer)
+    source_image_previous_frame: Mapped[Optional[int]] = mapped_column(sa.Integer)
+    specific_label: Mapped[Optional[str]] = mapped_column(sa.String(255))
+    specific_label_score: Mapped[Optional[float]] = mapped_column(sa.Numeric(asdecimal=False))
+    binary_label: Mapped[Optional[str]] = mapped_column(sa.String(255))
+    binary_label_score: Mapped[Optional[float]] = mapped_column(sa.Numeric(asdecimal=False))
+    last_detected: Mapped[Optional[datetime.datetime]] = mapped_column(sa.DateTime)
+    model_name: Mapped[Optional[str]] = mapped_column(sa.String(255))
+    in_queue: Mapped[bool] = mapped_column(sa.Boolean, default=False)
+    notes: Mapped[Optional[dict]] = mapped_column(sa.JSON)
     # sequence_id = sa.Column(UUIDType)
-    sequence_id = sa.Column(sa.String(255))
-    sequence_frame = sa.Column(sa.Integer)
-    sequence_previous_id = sa.Column(sa.Integer)
-    sequence_previous_cost = sa.Column(sa.Float)
-    cnn_features = sa.Column(sa.JSON)
+    sequence_id: Mapped[Optional[str]] = mapped_column(sa.String(255))
+    sequence_frame: Mapped[Optional[int]] = mapped_column(sa.Integer)
+    sequence_previous_id: Mapped[Optional[int]] = mapped_column(sa.Integer)
+    sequence_previous_cost: Mapped[Optional[float]] = mapped_column(sa.Float)
+    cnn_features: Mapped[Optional[dict]] = mapped_column(sa.JSON)
 
     # @TODO add updated & created timestamps to all db models
 
-    image = orm.relationship(
+    image: Mapped[Optional["models.TrapImage"]] = orm.relationship(
         "TrapImage",
         back_populates="detected_objects",
         lazy="joined",
     )
 
-    monitoring_session = orm.relationship(
+    monitoring_session: Mapped[Optional["models.MonitoringSession"]] = orm.relationship(
         "MonitoringSession",
         back_populates="detected_objects",
         lazy="joined",
