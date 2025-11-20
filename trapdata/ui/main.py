@@ -284,8 +284,11 @@ class TrapDataApp(App):
 
     def build_settings(self, settings):
         kivy_settings = {}
-        properties = Settings.schema()["properties"]  # Main list of settings
-        definitions = Settings.schema()["definitions"]  # Enum choices for drop-downs
+        schema = Settings.model_json_schema()
+        properties = schema["properties"]  # Main list of settings
+        definitions = schema.get(
+            "$defs", schema.get("definitions", {})
+        )  # Enum choices for drop-downs
         for key, options in properties.items():
             section = options.get("kivy_section", "Other")
             type_ = options.get("kivy_type", "string")
