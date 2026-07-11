@@ -244,11 +244,11 @@ class InferenceBaseClass:
         """
         if self.single:
             logger.info(
-                f"Preparing dataloader with batch size of {self.batch_size} in single worker mode."
+                f"Preparing {self.name} inference dataloader (batch_size={self.batch_size}, single worker mode)"
             )
         else:
             logger.info(
-                f"Preparing dataloader with batch size of {self.batch_size} and {self.num_workers} workers."
+                f"Preparing {self.name} inference dataloader (batch_size={self.batch_size}, dataloader_workers={self.num_workers})"
             )
         dataloader_args = {
             "num_workers": 0 if self.single else self.num_workers,
@@ -298,7 +298,8 @@ class InferenceBaseClass:
 
     @torch.no_grad()
     def run(self):
-        torch.cuda.empty_cache()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         logger.info(f"Running inference ({self.name})\n\n")
         num_batches_total = ceil(len(self.dataloader) / self.batch_size)
         for i, batch in enumerate(self.dataloader):

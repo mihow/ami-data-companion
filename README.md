@@ -18,7 +18,7 @@ Desktop app for analyzing images from autonomous insect monitoring stations usin
 
 ## Dependencies
 
-- Requires Python 3.10. Use [Anaconda](https://www.anaconda.com/) (or [miniconda](https://docs.conda.io/en/latest/miniconda.html)) if you need to maintain multiple versions of Python or are unfamiliar with using Python and scientific packages, it is especially helpful on Windows. [PyEnv](https://github.com/pyenv/pyenv) is also a popular tool for managing multiple versions of python if you are familiar with the command line.
+- Requires Python >=3.10, <3.13 (tested on 3.10 and 3.12). Use [uv](https://docs.astral.sh/uv/) (recommended), [Anaconda](https://www.anaconda.com/), or [PyEnv](https://github.com/pyenv/pyenv) to manage Python versions.
 
 ## Installation (for non-developers)
 
@@ -36,37 +36,30 @@ ami test pipeline
 
 ## Installation (for developers)
 
-Create an environment just for AMI and the data companion using conda (or virtualenv)
-
-```sh
-conda create -n ami python=3.10 anaconda
-```
-
-Clone the repository using the command line or the GitHub desktop app.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) then clone and sync:
 
 ```sh
 git clone git@github.com:RolnickLab/ami-data-companion.git
+cd ami-data-companion
+uv sync
 ```
 
-Install as an editable package. This will install the dependencies and install the `trapdata` console command
+To include the desktop GUI dependencies:
 
 ```sh
-cd ami-data-companion
-pip install -e .
+uv sync --extra gui
 ```
 
 Test the whole backend pipeline without the GUI using this command
 
 ```sh
-python trapdata/tests/test_pipeline.py
-# or
-ami test pipeline
+uv run ami test pipeline
 ```
 
 Run all other tests with:
 
 ```sh
-ami test all
+uv run ami test all
 ```
 
 ## GUI Usage
@@ -233,6 +226,60 @@ ami api
 ```
 
 View the interactive API docs at http://localhost:2000/
+
+## Running the Antenna Worker
+
+The worker polls the Antenna platform API for queued image processing jobs, downloads images, runs detection and classification, and posts results back to Antenna.
+
+**Setup:**
+
+1. Get your Antenna auth token from your Antenna project settings
+2. Configure the worker in `.env`:
+
+```sh
+AMI_ANTENNA_API_BASE_URL=https://antenna.insectai.org/api/v2  # Or your Antenna instance
+AMI_ANTENNA_API_AUTH_TOKEN=your_token_here
+AMI_ANTENNA_API_BATCH_SIZE=4
+AMI_NUM_WORKERS=2  # Safe for REST API (atomic task dequeue)
+```
+
+**Register pipelines (optional):**
+
+Register available ML pipelines with your Antenna projects:
+
+```sh
+ami worker register "My Worker Name" --project 1 --project 2
+# Or register for all accessible projects:
+ami worker register "My Worker Name"
+```
+
+**Run the worker:**
+
+```sh
+# Process all pipelines:
+ami worker
+
+# Or specify specific pipeline(s):
+ami worker --pipeline moth_binary
+ami worker --pipeline moth_binary --pipeline panama_moths_2024
+```
+
+The worker will:
+
+1. Poll Antenna for jobs matching the specified pipeline(s)
+2. Download images from the job queue
+3. Run detection and classification
+4. Post results back to Antenna
+5. Repeat until queue is empty, then sleep and poll again
+
+**Notes:**
+
+- Multiple workers can run in parallel (they won't duplicate work)
+- Auth token ties results to your Antenna project
+- Worker continues running until interrupted (Ctrl+C)
+- Safe to run multiple workers on different machines
+
+For more information, see the [Antenna platform documentation](https://github.com/RolnickLab/antenna).
 
 ## Web UI demo (Gradio)
 
