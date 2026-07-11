@@ -1,6 +1,6 @@
 import datetime
 import pathlib
-from typing import Any, Iterable, Optional, Union
+from typing import TYPE_CHECKING, Any, Iterable, Optional, Union
 
 import sqlalchemy as sa
 from pydantic import BaseModel
@@ -13,6 +13,10 @@ from trapdata.common.schemas import FilePath
 from trapdata.common.utils import export_report
 from trapdata.db import Base, get_session, models
 
+if TYPE_CHECKING:
+    from trapdata.db.models.detections import DetectedObject
+    from trapdata.db.models.images import TrapImage
+
 
 # @TODO Rename to TrapEvent? CapturePeriod? less confusing with other types of Sessions. CaptureSession? Or SurveyEvent or Survey?
 class Event(BaseModel):
@@ -24,14 +28,22 @@ class Event(BaseModel):
 class MonitoringSession(Base):
     __tablename__ = "monitoring_sessions"
 
-    id = sa.Column(sa.Integer, primary_key=True)
-    day = sa.Column(sa.Date)
+    id: orm.Mapped[int] = orm.mapped_column(primary_key=True)
+    day: orm.Mapped[Optional[datetime.date]] = orm.mapped_column(
+        sa.Date, nullable=True
+    )
     # @TODO instead of base directory, we can now use a Trap object to group sessions
-    base_directory = sa.Column(sa.String(255))
-    start_time = sa.Column(sa.DateTime(timezone=True))
-    end_time = sa.Column(sa.DateTime(timezone=True))
+    base_directory: orm.Mapped[Optional[str]] = orm.mapped_column(
+        sa.String(255), nullable=True
+    )
+    start_time: orm.Mapped[Optional[datetime.datetime]] = orm.mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+    end_time: orm.Mapped[Optional[datetime.datetime]] = orm.mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
     # num_species = sa.Column(sa.Integer)
-    notes = sa.Column(sa.JSON)
+    notes: orm.Mapped[Optional[str]] = orm.mapped_column(sa.JSON, nullable=True)
 
     @aggregated("images", sa.Column(sa.Integer))
     def num_images(self):
@@ -49,7 +61,7 @@ class MonitoringSession(Base):
     #         self.start_time = timestamps[0]
     #         self.end_time = timestamps[-1]
 
-    images = orm.relationship(
+    images: orm.Mapped[list["TrapImage"]] = orm.relationship(
         "TrapImage",
         back_populates="monitoring_session",
         cascade="all, delete-orphan",  # @TODO do not automatically cascade delete!
@@ -57,7 +69,7 @@ class MonitoringSession(Base):
         # lazy="joined",
     )
 
-    detected_objects = orm.relationship(
+    detected_objects: orm.Mapped[list["DetectedObject"]] = orm.relationship(
         "DetectedObject",
         back_populates="monitoring_session",
         cascade="all, delete-orphan",
@@ -68,7 +80,7 @@ class MonitoringSession(Base):
         return (
             f"MonitoringSession(\n"
             f"\tid={self.id !r}, \n"
-            f"\tday={self.day.strftime('%Y-%m-%d') !r}, \n"
+            f"\tday={self.day.strftime('%Y-%m-%d') if self.day else None !r}, \n"
             f"\tstart_time={self.start_time.strftime('%c') if self.start_time else None !r}, \n"
             f"\tend_time={self.end_time.strftime('%c') if self.end_time else None!r}, \n"
             f"\tnum_images={self.num_images!r}, \n"
@@ -88,12 +100,12 @@ class MonitoringSession(Base):
                 models.DetectedObject.monitoring_session_id == self.id
             )
         ).scalar_one()
-        self.start_time: datetime.datetime = session.execute(
+        self.start_time = session.execute(
             sa.select(sa.func.min(models.TrapImage.timestamp)).where(
                 models.TrapImage.monitoring_session_id == self.id
             )
         ).scalar_one()
-        self.end_time: datetime.datetime = session.execute(
+        self.end_time = session.execute(
             sa.select(sa.func.max(models.TrapImage.timestamp)).where(
                 models.TrapImage.monitoring_session_id == self.id
             )
@@ -128,13 +140,13 @@ class MonitoringSession(Base):
         return {
             "id": self.id,
             "deployment": self.deployment,
-            "event": self.day.isoformat(),
+            "event": self.day.isoformat() if self.day else None,
             "duration_minutes": int(round(duration.seconds / 60, 0)) if duration else 0,
             "duration_label": self.duration_label,
             "num_source_images": self.num_images,
             "num_detections": self.num_detected_objects,
-            "start_time": self.start_time.isoformat(),
-            "end_time": self.end_time.isoformat(),
+            "start_time": self.start_time.isoformat() if self.start_time else None,
+            "end_time": self.end_time.isoformat() if self.end_time else None,
         }
 
 

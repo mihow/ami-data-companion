@@ -5,7 +5,7 @@ import pathlib
 import random
 import string
 import time
-from typing import Any, Callable, Tuple, Union
+from typing import Any, Callable, Sequence, Tuple, Union
 
 
 def get_sequential_sample(direction, images, last_sample=None):
@@ -44,7 +44,7 @@ def slugify(s):
     )
 
 
-def bbox_area(bbox: tuple[float, float, float, float]) -> float:
+def bbox_area(bbox: Sequence[float]) -> float:
     """
     Return the area of a bounding box.
 
@@ -61,7 +61,7 @@ def bbox_area(bbox: tuple[float, float, float, float]) -> float:
     return area
 
 
-def bbox_center(bbox: tuple[float, float, float, float]) -> tuple[float, float]:
+def bbox_center(bbox: Sequence[float]) -> tuple[float, float]:
     """
     Return the center coordinates of a bounding box.
     """

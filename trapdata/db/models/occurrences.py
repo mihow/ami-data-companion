@@ -71,7 +71,7 @@ def list_occurrences(
         offset=offset,
     ):
         prepped = {k.split("sequence_", 1)[-1]: v for k, v in item.items()}
-        if prepped["id"]:
+        if prepped["id"] and monitoring_session.day:
             prepped["id"] = sequence_display_name(prepped["id"])
             prepped["event"] = monitoring_session.day.isoformat()
             prepped["deployment"] = monitoring_session.deployment

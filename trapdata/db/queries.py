@@ -106,7 +106,7 @@ def summarize_results(
         classification_threshold=classification_threshold,
     )
 
-    index = {result["label"]: [] for result in results}
+    index: dict[str, list] = {result["label"]: [] for result in results}
     summary = []
     for result in results:
         index[result["label"]].append(result)

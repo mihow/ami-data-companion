@@ -92,14 +92,14 @@ def migrate(db_path: DatabaseURL) -> None:
     alembic.upgrade(alembic_cfg, "head")
 
 
-def get_db(db_path, create=False, update=False):
+def get_db(db_path: DatabaseURL, create: bool = False, update: bool = False) -> sa.engine.Engine:
     """ """
     db_path = get_safe_db_path(db_path)
 
     dialect = get_dialect(db_path)
 
     # Base engine configuration
-    engine_kwargs = {
+    engine_kwargs: dict = {
         "echo": False,
         "future": True,
         "connect_args": DIALECT_CONNECTION_ARGS.get(dialect, {}),
@@ -120,7 +120,7 @@ def get_db(db_path, create=False, update=False):
     return db
 
 
-def get_session_class(db_path, **kwargs) -> orm.sessionmaker[orm.Session]:
+def get_session_class(db_path: DatabaseURL, **kwargs) -> orm.sessionmaker[orm.Session]:
     """
     Use this to create a pre-configured Session class.
     Attach it to the running app.
@@ -137,7 +137,7 @@ def get_session_class(db_path, **kwargs) -> orm.sessionmaker[orm.Session]:
 
 
 @contextlib.contextmanager
-def get_session(db_path: str, **kwargs) -> Generator[orm.Session, None, None]:
+def get_session(db_path: DatabaseURL, **kwargs) -> Generator[orm.Session, None, None]:
     """
     Convenience method to start and close a pre-configured database session.
 
@@ -160,7 +160,9 @@ def get_session(db_path: str, **kwargs) -> Generator[orm.Session, None, None]:
         session.close()
 
 
-def check_db(db_path, create=True, update=True, quiet=False):
+def check_db(
+    db_path: DatabaseURL, create: bool = True, update: bool = True, quiet: bool = False
+) -> bool:
     """
     Convenience method to check if a database is accessible and create it if it doesn't exist,
 

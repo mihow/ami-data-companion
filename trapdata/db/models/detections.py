@@ -1,6 +1,6 @@
 import datetime
 import pathlib
-from typing import Any, Iterable, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence, Union
 
 import PIL.Image
 import sqlalchemy as sa
@@ -15,21 +15,25 @@ from trapdata.common.utils import bbox_area, bbox_center, export_report
 from trapdata.db import models
 from trapdata.db.models.images import completely_classified
 
+if TYPE_CHECKING:
+    from trapdata.db.models.events import MonitoringSession
+    from trapdata.db.models.images import TrapImage
+
 
 class DetectionListItem(BaseModel):
     id: int
     cropped_image_path: Optional[pathlib.Path]
-    bbox: Optional[tuple[float, float, float, float]]
+    bbox: Optional[tuple[float, ...]]
     area_pixels: Optional[float]
     last_detected: Optional[datetime.datetime]
     label: Optional[str]
-    score: Optional[int]
+    score: Optional[float]
     model_name: Optional[str]
     in_queue: bool
     notes: Optional[str]
 
     # PyDantic complains because we have an attribute called `model_name`
-    model_config = ConfigDict(protected_namespaces=[])  # type:ignore
+    model_config = ConfigDict(protected_namespaces=())
 
 
 class DetectionDetail(DetectionListItem):
@@ -41,51 +45,85 @@ class DetectionDetail(DetectionListItem):
     sequence_cost: Optional[float]
     source_image_path: Optional[pathlib.Path]
     timestamp: Optional[str]
-    bbox_center: Optional[tuple[int, int]]
+    bbox_center: Optional[tuple[float, float]]
     area_pixels: Optional[int]
 
 
 class DetectedObject(db.Base):
     __tablename__ = "detections"
 
-    id = sa.Column(sa.Integer, primary_key=True)
-    image_id = sa.Column(sa.ForeignKey("images.id"))
-    monitoring_session_id = sa.Column(sa.ForeignKey("monitoring_sessions.id"))
-    bbox = sa.Column(sa.JSON)
-    area_pixels = sa.Column(sa.Integer)
-    path = sa.Column(
-        sa.String(255)
+    id: orm.Mapped[int] = orm.mapped_column(primary_key=True)
+    image_id: orm.Mapped[Optional[int]] = orm.mapped_column(
+        sa.ForeignKey("images.id"), nullable=True
+    )
+    monitoring_session_id: orm.Mapped[Optional[int]] = orm.mapped_column(
+        sa.ForeignKey("monitoring_sessions.id"), nullable=True
+    )
+    bbox: orm.Mapped[Optional[list[float]]] = orm.mapped_column(sa.JSON, nullable=True)
+    area_pixels: orm.Mapped[Optional[int]] = orm.mapped_column(sa.Integer, nullable=True)
+    path: orm.Mapped[Optional[str]] = orm.mapped_column(
+        sa.String(255), nullable=True
     )  # @TODO currently these are absolute paths to help the pytorch dataloader, but relative would be ideal
-    timestamp = sa.Column(
-        sa.DateTime(timezone=True)
+    timestamp: orm.Mapped[Optional[datetime.datetime]] = orm.mapped_column(
+        sa.DateTime(timezone=True), nullable=True
     )  # @TODO add migration for these fields
-    source_image_width = sa.Column(sa.Integer)
-    source_image_height = sa.Column(sa.Integer)
-    source_image_previous_frame = sa.Column(sa.Integer)
-    specific_label = sa.Column(sa.String(255))
-    specific_label_score = sa.Column(sa.Numeric(asdecimal=False))
-    binary_label = sa.Column(sa.String(255))
-    binary_label_score = sa.Column(sa.Numeric(asdecimal=False))
-    last_detected = sa.Column(sa.DateTime)
-    model_name = sa.Column(sa.String(255))
-    in_queue = sa.Column(sa.Boolean, default=False)
-    notes = sa.Column(sa.JSON)
+    source_image_width: orm.Mapped[Optional[int]] = orm.mapped_column(
+        sa.Integer, nullable=True
+    )
+    source_image_height: orm.Mapped[Optional[int]] = orm.mapped_column(
+        sa.Integer, nullable=True
+    )
+    source_image_previous_frame: orm.Mapped[Optional[int]] = orm.mapped_column(
+        sa.Integer, nullable=True
+    )
+    specific_label: orm.Mapped[Optional[str]] = orm.mapped_column(
+        sa.String(255), nullable=True
+    )
+    specific_label_score: orm.Mapped[Optional[float]] = orm.mapped_column(
+        sa.Numeric(asdecimal=False), nullable=True
+    )
+    binary_label: orm.Mapped[Optional[str]] = orm.mapped_column(
+        sa.String(255), nullable=True
+    )
+    binary_label_score: orm.Mapped[Optional[float]] = orm.mapped_column(
+        sa.Numeric(asdecimal=False), nullable=True
+    )
+    last_detected: orm.Mapped[Optional[datetime.datetime]] = orm.mapped_column(
+        sa.DateTime, nullable=True
+    )
+    model_name: orm.Mapped[Optional[str]] = orm.mapped_column(
+        sa.String(255), nullable=True
+    )
+    in_queue: orm.Mapped[Optional[bool]] = orm.mapped_column(
+        sa.Boolean, default=False, nullable=True
+    )
+    notes: orm.Mapped[Optional[str]] = orm.mapped_column(sa.JSON, nullable=True)
     # sequence_id = sa.Column(UUIDType)
-    sequence_id = sa.Column(sa.String(255))
-    sequence_frame = sa.Column(sa.Integer)
-    sequence_previous_id = sa.Column(sa.Integer)
-    sequence_previous_cost = sa.Column(sa.Float)
-    cnn_features = sa.Column(sa.JSON)
+    sequence_id: orm.Mapped[Optional[str]] = orm.mapped_column(
+        sa.String(255), nullable=True
+    )
+    sequence_frame: orm.Mapped[Optional[int]] = orm.mapped_column(
+        sa.Integer, nullable=True
+    )
+    sequence_previous_id: orm.Mapped[Optional[int]] = orm.mapped_column(
+        sa.Integer, nullable=True
+    )
+    sequence_previous_cost: orm.Mapped[Optional[float]] = orm.mapped_column(
+        sa.Float, nullable=True
+    )
+    cnn_features: orm.Mapped[Optional[list[float]]] = orm.mapped_column(
+        sa.JSON, nullable=True
+    )
 
     # @TODO add updated & created timestamps to all db models
 
-    image = orm.relationship(
+    image: orm.Mapped[Optional["TrapImage"]] = orm.relationship(
         "TrapImage",
         back_populates="detected_objects",
         lazy="joined",
     )
 
-    monitoring_session = orm.relationship(
+    monitoring_session: orm.Mapped[Optional["MonitoringSession"]] = orm.relationship(
         "MonitoringSession",
         back_populates="detected_objects",
         lazy="joined",
@@ -136,11 +174,13 @@ class DetectedObject(db.Base):
         and using that for the base_path.
         """
         source_image = source_image or self.image
+        if not source_image:
+            raise ValueError(f"Detected object id {self.id} has no source image")
 
         exif_data: PIL.Image.Exif = PIL.Image.open(source_image.absolute_path).getexif()
         exif_data = construct_exif(
             description=f"Source image: {source_image.path}",
-            timestamp=source_image.timestamp,  # type:ignore
+            timestamp=source_image.timestamp,
             existing_exif=exif_data,
         )
 
@@ -250,6 +290,8 @@ class DetectedObject(db.Base):
             return self
 
     def update_data_from_source_image(self, session: orm.Session, commit=True):
+        if not self.image:
+            raise ValueError(f"Detected object id {self.id} has no source image")
         self.timestamp = self.image.timestamp
         self.source_image_height = self.image.height
         self.source_image_width = self.image.width
@@ -261,6 +303,8 @@ class DetectedObject(db.Base):
             session.commit()
 
     def report_data(self) -> DetectionDetail:
+        label: Optional[str]
+        score: Optional[float]
         if self.specific_label:
             label = self.specific_label
             score = self.specific_label_score
@@ -268,39 +312,49 @@ class DetectedObject(db.Base):
             label = self.binary_label
             score = self.binary_label_score
 
+        monitoring_session = self.monitoring_session
+        image = self.image
+        bbox = tuple(self.bbox) if self.bbox else None
+
         return DetectionDetail(
             id=self.id,
-            deployment=self.monitoring_session.deployment,
-            session=self.monitoring_session.day.isoformat(),
+            deployment=monitoring_session.deployment if monitoring_session else None,
+            session=(
+                monitoring_session.day.isoformat()
+                if monitoring_session and monitoring_session.day
+                else None
+            ),
             session_id=self.monitoring_session_id,
             sequence=self.sequence_id,
             sequence_frame=self.sequence_frame,
             sequence_cost=self.sequence_previous_cost,
-            source_image_path=pathlib.Path(self.image.absolute_path),
-            cropped_image_path=pathlib.Path(self.path),
-            timestamp=self.image.timestamp.isoformat(),
-            bbox=self.bbox,
-            bbox_center=bbox_center(self.bbox) if self.bbox else None,
+            source_image_path=pathlib.Path(image.absolute_path) if image else None,
+            cropped_image_path=pathlib.Path(self.path) if self.path else None,
+            timestamp=(
+                image.timestamp.isoformat() if image and image.timestamp else None
+            ),
+            bbox=bbox,
+            bbox_center=bbox_center(bbox) if bbox else None,
             area_pixels=self.area_pixels,
             model_name=self.model_name,
             label=label,
             score=score,
             last_detected=self.last_detected,
             notes=self.notes,
-            in_queue=self.in_queue,
+            in_queue=bool(self.in_queue),
         )
 
     def report_data_simple(self):
         return DetectionListItem(
             id=self.id,
-            cropped_image_path=self.path,
-            bbox=self.bbox,
+            cropped_image_path=pathlib.Path(self.path) if self.path else None,
+            bbox=tuple(self.bbox) if self.bbox else None,
             area_pixels=self.area_pixels,
             last_detected=self.last_detected,
             label=self.specific_label,
             score=self.specific_label_score,
             model_name=self.model_name,
-            in_queue=self.in_queue,
+            in_queue=bool(self.in_queue),
             notes=self.notes,
         )
 
@@ -551,6 +605,10 @@ def num_occurrences_for_event(
 def get_unique_species(
     db_path, monitoring_session=None, classification_threshold: float = -1
 ):
+    score = sa.func.coalesce(
+        DetectedObject.specific_label_score,
+        DetectedObject.binary_label_score,
+    )
     query = (
         sa.select(
             sa.func.coalesce(
@@ -558,14 +616,11 @@ def get_unique_species(
                 DetectedObject.binary_label,
                 DetectedObject.path,
             ).label("label"),
-            sa.func.coalesce(
-                DetectedObject.specific_label_score,
-                DetectedObject.binary_label_score,
-            ).label("score"),
+            score.label("score"),
             sa.func.count().label("count"),
         )
         .where(
-            DetectedObject.score >= classification_threshold,
+            score >= classification_threshold,
         )
         .group_by("label")
         .order_by(sa.desc("count"))

@@ -432,9 +432,9 @@ def dd_location_to_dms(
     """
 
     lat = dd_coordinate_to_dms(latitude)
-    lat_ref = "N" if lat[0] >= 1 else "S"
+    lat_ref: Literal["N", "S"] = "N" if lat[0] >= 1 else "S"
     lon = dd_coordinate_to_dms(longitude)
-    lon_ref = "E" if lon[0] >= 1 else "W"
+    lon_ref: Literal["E", "W"] = "E" if lon[0] >= 1 else "W"
 
     return {"latitude": (lat, lat_ref), "longitude": (lon, lon_ref)}
 
@@ -476,7 +476,6 @@ def get_app_dir(app_name: Optional[str] = None) -> pathlib.Path:
     """
     app_name = app_name or APP_NAME_SLUG
     platform = get_platform()
-    data_dir = ""
     if platform == "win":
         data_dir = pathlib.Path(os.environ["APPDATA"])
     elif platform == "macosx":
