@@ -145,7 +145,7 @@ class SourceImageResponse(pydantic.BaseModel):
 
 class AlgorithmCategoryMapResponse(pydantic.BaseModel):
     data: list[dict] = pydantic.Field(
-        default_factory=dict,
+        default_factory=list,
         description=(
             "Complete data for each label, such as id, gbif_key, explicit index, "
             "source, etc."
@@ -321,7 +321,7 @@ class ProcessingServiceInfoResponse(pydantic.BaseModel):
         ],
     )
     pipelines: list[PipelineConfigResponse] = pydantic.Field(
-        default=list,
+        default_factory=list,
         examples=[
             [
                 PipelineConfigResponse(

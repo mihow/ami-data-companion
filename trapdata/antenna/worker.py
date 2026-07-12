@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 import numpy as np
 import torch
@@ -443,6 +443,7 @@ def _process_job(
     _, t = log_time()
     result_poster: ResultPoster | None = None
     # Conditionally use CUDA prefetcher; fall back to plain iterator on CPU
+    batch_source: Iterator
     if torch.cuda.is_available():
         batch_source = CUDAPrefetcher(
             loader, device

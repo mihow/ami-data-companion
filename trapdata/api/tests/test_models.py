@@ -93,7 +93,7 @@ def check_for_duplicate_classifications(results: list[DetectionResponse]):
     """
     Ensure that there is only one classification per classifier, per bounding box
     """
-    result_counts = collections.defaultdict(int)
+    result_counts: dict[tuple, int] = collections.defaultdict(int)
     for result in results:
         for classification in result.classifications:
             bbox = result.bbox.to_tuple()

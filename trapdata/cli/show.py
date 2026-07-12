@@ -28,7 +28,7 @@ from trapdata.db.models.events import (
 from trapdata.db.models.occurrences import list_occurrences, list_species
 from trapdata.ml.utils import StopWatch
 
-cli = typer.Typer(no_args_is_help=True)
+cli: typer.Typer = typer.Typer(no_args_is_help=True)
 
 console = Console()
 
@@ -186,7 +186,7 @@ def detections(
     """
     if session_day:
         sessions = get_monitoring_session_by_date(
-            db_path=settings.database_url,
+            db_path=settings.database_url,  # type: ignore[arg-type]
             base_directory=settings.image_base_path,
             event_dates=[session_day.date()],
         )
@@ -195,7 +195,7 @@ def detections(
         session = None
     detections = get_detected_objects(
         db_path=settings.database_url,
-        image_base_path=settings.image_base_path,
+        image_base_path=settings.image_base_path,  # type: ignore[arg-type]
         monitoring_session=session,
         limit=limit,
         offset=offset,
@@ -221,12 +221,13 @@ def detections(
 @cli.command()
 def occurrences(limit: Optional[int] = 100, offset: int = 0):
     events = get_monitoring_sessions_from_db(
-        db_path=settings.database_url, base_directory=settings.image_base_path
+        db_path=settings.database_url,  # type: ignore[arg-type]
+        base_directory=settings.image_base_path,
     )
     occurrences: list[models.occurrences.Occurrence] = []
     for event in events:
         occurrences += list_occurrences(
-            settings.database_url,
+            settings.database_url,  # type: ignore[arg-type]
             event,
             classification_threshold=settings.classification_threshold,
             limit=limit,

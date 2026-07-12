@@ -1,10 +1,10 @@
 from collections import OrderedDict
-from typing import Sequence, Union
+from typing import Sequence
 
 import sqlalchemy as sa
 
 from trapdata import constants, logger
-from trapdata.common.schemas import FilePath
+from trapdata.common.schemas import DatabaseURL, FilePath
 from trapdata.db import get_session
 from trapdata.db.models.detections import DetectedObject
 from trapdata.db.models.events import MonitoringSession
@@ -15,7 +15,7 @@ class QueueManager:
     name = "Unnamed Queue"
     base_directory: FilePath
 
-    def __init__(self, db_path: str, base_directory: FilePath):
+    def __init__(self, db_path: DatabaseURL, base_directory: FilePath):
         self.db_path = db_path
         self.base_directory = base_directory
 

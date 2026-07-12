@@ -218,7 +218,9 @@ for choice in CLASSIFIER_CHOICES:
 app = gr.TabbedInterface(tab_interfaces, tab_titles)
 
 if __name__ == "__main__":
-    app.launch(
+    # NOTE: `show_api` was removed from Blocks.launch() in newer gradio
+    # releases; kept as-is to avoid changing runtime behavior.
+    app.launch(  # type: ignore[call-arg]
         debug=True,
         show_error=True,
         show_api=False,

@@ -3,7 +3,7 @@ import typer
 from trapdata.cli import settings
 from trapdata.db.base import get_session_class
 
-cli = typer.Typer(no_args_is_help=True)
+cli: typer.Typer = typer.Typer(no_args_is_help=True)
 
 
 @cli.command()

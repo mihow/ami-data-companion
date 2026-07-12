@@ -14,7 +14,9 @@ def start_pipeline(
 ):
     logger.info(f"Local user data path: {settings.user_data_path}")
 
-    ObjectDetector = ml.models.object_detectors[settings.localization_model.value]
+    ObjectDetector = ml.models.object_detectors[
+        settings.localization_model.value  # type: ignore[attr-defined]
+    ]
     object_detector = ObjectDetector(
         db_path=settings.database_url,
         image_base_path=image_base_path,
@@ -28,7 +30,7 @@ def start_pipeline(
         logger.info("Localization complete")
 
     BinaryClassifier = ml.models.binary_classifiers[
-        settings.binary_classification_model.value
+        settings.binary_classification_model.value  # type: ignore[attr-defined]
     ]
     binary_classifier = BinaryClassifier(
         db_path=settings.database_url,
@@ -43,7 +45,7 @@ def start_pipeline(
         logger.info("Binary classification complete")
 
     SpeciesClassifier = ml.models.species_classifiers[
-        settings.species_classification_model.value
+        settings.species_classification_model.value  # type: ignore[attr-defined]
     ]
     species_classifier = SpeciesClassifier(
         db_path=settings.database_url,
@@ -57,7 +59,9 @@ def start_pipeline(
         species_classifier.run()
         logger.info("Species classification complete")
 
-    FeatureExtractor = ml.models.feature_extractors[settings.feature_extractor.value]
+    FeatureExtractor = ml.models.feature_extractors[
+        settings.feature_extractor.value  # type: ignore[attr-defined]
+    ]
     feature_extractor = FeatureExtractor(
         db_path=settings.database_url,
         image_base_path=image_base_path,

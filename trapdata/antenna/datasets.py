@@ -202,7 +202,7 @@ class RESTDataset(torch.utils.data.IterableDataset):
             assert self._image_fetch_session is not None
             response = self._image_fetch_session.get(image_url, timeout=30)
             response.raise_for_status()
-            image = Image.open(BytesIO(response.content))
+            image: Image.Image = Image.open(BytesIO(response.content))
 
             # Convert to RGB if necessary
             if image.mode != "RGB":

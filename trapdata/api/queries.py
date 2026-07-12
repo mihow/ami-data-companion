@@ -9,9 +9,11 @@ TEMPORARY_EVENT_ID = 34
 TEMPORARY_COLLECTION_ID = 4
 
 
+# NOTE: This module references `settings.api_base_url` and a `.auth` module
+# that no longer exist; it is retained for reference but is not importable.
 def fetch_source_image_data(id: int):
     path = f"captures/{id}/"
-    url = settings.api_base_url + path
+    url = settings.api_base_url + path  # type: ignore[attr-defined]
     resp = get_session().get(url)
     resp.raise_for_status()
     data = resp.json()
@@ -36,12 +38,16 @@ def save_detected_objects(
             data["bbox"] = detected_object["bbox"]
             # data["source_image_id"] = source_image_id
             data["source_image"] = (
-                settings.api_base_url + f"captures/{source_image_id}/"
+                settings.api_base_url  # type: ignore[attr-defined]
+                + f"captures/{source_image_id}/"
             )
-            data[
-                "detection_algorithm_id"
-            ] = 2  # https://api.dev.insectai.org/api/v2/ml/algorithms/2/
-            resp = get_session().post(settings.api_base_url + path, json=data)
+            data["detection_algorithm_id"] = (
+                2  # https://api.dev.insectai.org/api/v2/ml/algorithms/2/
+            )
+            resp = get_session().post(
+                settings.api_base_url + path,  # type: ignore[attr-defined]
+                json=data,
+            )
             resp.raise_for_status()
             data = resp.json()
             logger.info(
@@ -53,7 +59,7 @@ def save_detected_objects(
 
 def get_next_source_images(num: int, *args, **kwargs) -> list[SourceImage]:
     path = "captures/"
-    args = {
+    params = {
         "limit": num,
         # "deployment": TEMPORARY_DEPLOYMENT_ID,
         # "event": TEMPORARY_EVENT_ID,
@@ -61,8 +67,8 @@ def get_next_source_images(num: int, *args, **kwargs) -> list[SourceImage]:
         "has_detections": False,
         "order": "?",
     }  # last_processed__isnull=True
-    url = settings.api_base_url + path
-    resp = get_session().get(url, params=args)
+    url = settings.api_base_url + path  # type: ignore[attr-defined]
+    resp = get_session().get(url, params=params)
     resp.raise_for_status()
     data = resp.json()
     source_images = [SourceImage(**item) for item in data["results"]]
@@ -71,15 +77,15 @@ def get_next_source_images(num: int, *args, **kwargs) -> list[SourceImage]:
 
 def get_source_image_count(*args, **kwargs) -> int:
     path = "captures/"
-    args = {
+    params = {
         # "deployment": TEMPORARY_DEPLOYMENT_ID,
         # "event": TEMPORARY_EVENT_ID,
         "collections": TEMPORARY_COLLECTION_ID,
         "limit": 1,
         "has_detections": False,
     }
-    url = settings.api_base_url + path
-    resp = get_session().get(url, params=args)
+    url = settings.api_base_url + path  # type: ignore[attr-defined]
+    resp = get_session().get(url, params=params)
     print(resp.url)
     resp.raise_for_status()
     data = resp.json()
@@ -91,7 +97,7 @@ def get_source_image_count(*args, **kwargs) -> int:
 def get_totals(project_id: int, *args, **kwargs):
     path = "status/summary"
     params = {"project": project_id}
-    url = settings.api_base_url + path
+    url = settings.api_base_url + path  # type: ignore[attr-defined]
     resp = get_session().get(url, params=params)
     resp.raise_for_status()
     data = resp.json()

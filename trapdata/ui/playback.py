@@ -61,7 +61,7 @@ def update_info_bar(widget: Label, image: TrapImage, stats: dict):
 
 
 def update_title(widget: Label, image: TrapImage):
-    text = f"{image.timestamp.strftime('%c')} (#{image.id})"
+    text = f"{image.timestamp.strftime('%c')} (#{image.id})"  # type: ignore[union-attr]
 
     widget.text = text
     # widget.bold = True
@@ -289,9 +289,9 @@ class ImagePlaybackScreen(Screen):
             screen_name = "summary"
             app.screen_manager.current = screen_name
             if self.monitoring_session:
-                app.screen_manager.get_screen(
-                    screen_name
-                ).monitoring_session = self.monitoring_session
+                app.screen_manager.get_screen(screen_name).monitoring_session = (
+                    self.monitoring_session
+                )
 
 
 class BBox(BoxLayout):

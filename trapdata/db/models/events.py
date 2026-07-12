@@ -29,9 +29,7 @@ class MonitoringSession(Base):
     __tablename__ = "monitoring_sessions"
 
     id: orm.Mapped[int] = orm.mapped_column(primary_key=True)
-    day: orm.Mapped[Optional[datetime.date]] = orm.mapped_column(
-        sa.Date, nullable=True
-    )
+    day: orm.Mapped[Optional[datetime.date]] = orm.mapped_column(sa.Date, nullable=True)
     # @TODO instead of base directory, we can now use a Trap object to group sessions
     base_directory: orm.Mapped[Optional[str]] = orm.mapped_column(
         sa.String(255), nullable=True

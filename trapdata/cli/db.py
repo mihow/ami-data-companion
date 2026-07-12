@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Tuple, TypedDict
+from typing import List, Optional, Tuple, TypedDict
 
 import sqlalchemy as sa
 import typer
@@ -12,12 +12,12 @@ from trapdata.cli import settings
 from trapdata.db.base import get_session
 from trapdata.db.models.images import TrapImage
 
-cli = typer.Typer(no_args_is_help=True)
+cli: typer.Typer = typer.Typer(no_args_is_help=True)
 console = Console()
 
 
 class DuplicateGroup(TypedDict):
-    path: str
+    path: Optional[str]
     total_count: int
     keep_record: TrapImage
     delete_records: List[TrapImage]
@@ -57,7 +57,7 @@ def find_duplicate_images(session: sa.orm.Session) -> List[DuplicateGroup]:
 
     # Filter to only duplicates and group by path
     duplicate_groups = []
-    current_group = []
+    current_group: List[TrapImage] = []
     current_path = None
 
     for row in results:

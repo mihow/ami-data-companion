@@ -50,7 +50,7 @@ def get_jobs(
             if not pipeline_slugs:
                 return []
             url = f"{base_url.rstrip('/')}/jobs"
-            params = {
+            params: dict[str, str | int] = {
                 "pipeline__slug__in": ",".join(pipeline_slugs),
                 "ids_only": 1,
                 "incomplete_only": 1,

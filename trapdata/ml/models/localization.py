@@ -150,6 +150,8 @@ class ObjectDetector(InferenceBaseClass):
         )
 
     def get_queue(self) -> ImageQueue:
+        # QueueManager currently annotates db_path as str, but accepts a
+        # sqlalchemy URL at runtime as well.
         return ImageQueue(self.db_path, self.image_base_path)
 
     def get_dataset(self):

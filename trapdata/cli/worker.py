@@ -6,7 +6,7 @@ import typer
 
 from trapdata.api.api import CLASSIFIER_CHOICES
 
-cli = typer.Typer(help="Antenna worker commands for remote processing")
+cli: typer.Typer = typer.Typer(help="Antenna worker commands for remote processing")
 
 
 @cli.callback(invoke_without_command=True)

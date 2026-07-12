@@ -16,14 +16,14 @@ def get_default_model(choices: EnumMeta) -> str:
 
     Raises an exception if no models are available.
     """
-    choice_list = list(choices)
+    choice_list: list[Enum] = list(choices)
     if not choice_list:
         raise Exception("Not choices available for model type")
     return choice_list[0].value  # type: ignore
 
 
 object_detectors = {Model.name: Model for Model in ObjectDetector.__subclasses__()}
-ObjectDetectorChoice = ModelChoiceEnum(
+ObjectDetectorChoice = ModelChoiceEnum(  # type: ignore[call-overload]
     "ObjectDetectorChoice",
     {Model.get_key(): Model.name for Model in ObjectDetector.__subclasses__()},
 )
@@ -31,7 +31,7 @@ DEFAULT_OBJECT_DETECTOR = get_default_model(ObjectDetectorChoice)
 
 
 binary_classifiers = {Model.name: Model for Model in BinaryClassifier.__subclasses__()}
-BinaryClassifierChoice = ModelChoiceEnum(
+BinaryClassifierChoice = ModelChoiceEnum(  # type: ignore[call-overload]
     "BinaryClassifierChoice",
     {Model.get_key(): Model.name for Model in BinaryClassifier.__subclasses__()},
 )
@@ -41,7 +41,7 @@ DEFAULT_BINARY_CLASSIFIER = get_default_model(BinaryClassifierChoice)
 species_classifiers = {
     Model.name: Model for Model in SpeciesClassifier.__subclasses__()
 }
-SpeciesClassifierChoice = ModelChoiceEnum(
+SpeciesClassifierChoice = ModelChoiceEnum(  # type: ignore[call-overload]
     "SpeciesClassifierChoice",
     {Model.get_key(): Model.name for Model in SpeciesClassifier.__subclasses__()},
 )
@@ -49,7 +49,7 @@ DEFAULT_SPECIES_CLASSIFIER = get_default_model(SpeciesClassifierChoice)
 
 
 feature_extractors = {Model.name: Model for Model in FeatureExtractor.__subclasses__()}
-FeatureExtractorChoice = ModelChoiceEnum(
+FeatureExtractorChoice = ModelChoiceEnum(  # type: ignore[call-overload]
     "TrackingAlgorithm",
     {Model.get_key(): Model.name for Model in FeatureExtractor.__subclasses__()},
 )

@@ -13,7 +13,7 @@ from trapdata.db.models import MonitoringSession
 from trapdata.db.models.occurrences import get_unique_species_by_track
 from trapdata.tests.test_pipeline import process_deployments
 
-cli = typer.Typer(no_args_is_help=True)
+cli: typer.Typer = typer.Typer(no_args_is_help=True)
 
 
 @cli.command()
@@ -45,7 +45,7 @@ def pipeline():
 
 @cli.command()
 def species_by_track(
-    event_day: Annotated[datetime.datetime, typer.Argument(formats=["%Y-%m-%d"])]
+    event_day: Annotated[datetime.datetime, typer.Argument(formats=["%Y-%m-%d"])],
 ):
     """Get unique species by track for a specific event day."""
     Session = get_session_class(settings.database_url)
@@ -60,7 +60,7 @@ def species_by_track(
     ).scalar_one()
     print(f"Matched of event: {event}")
     get_unique_species_by_track(
-        settings.database_url,
+        settings.database_url,  # type: ignore[arg-type]
         monitoring_session=event,
         classification_threshold=0.1,
     )

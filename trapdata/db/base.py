@@ -92,7 +92,9 @@ def migrate(db_path: DatabaseURL) -> None:
     alembic.upgrade(alembic_cfg, "head")
 
 
-def get_db(db_path: DatabaseURL, create: bool = False, update: bool = False) -> sa.engine.Engine:
+def get_db(
+    db_path: DatabaseURL, create: bool = False, update: bool = False
+) -> sa.engine.Engine:
     """ """
     db_path = get_safe_db_path(db_path)
 

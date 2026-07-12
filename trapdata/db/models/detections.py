@@ -60,7 +60,9 @@ class DetectedObject(db.Base):
         sa.ForeignKey("monitoring_sessions.id"), nullable=True
     )
     bbox: orm.Mapped[Optional[list[float]]] = orm.mapped_column(sa.JSON, nullable=True)
-    area_pixels: orm.Mapped[Optional[int]] = orm.mapped_column(sa.Integer, nullable=True)
+    area_pixels: orm.Mapped[Optional[int]] = orm.mapped_column(
+        sa.Integer, nullable=True
+    )
     path: orm.Mapped[Optional[str]] = orm.mapped_column(
         sa.String(255), nullable=True
     )  # @TODO currently these are absolute paths to help the pytorch dataloader, but relative would be ideal
@@ -162,7 +164,7 @@ class DetectedObject(db.Base):
                 f"Extracting cropped image data from source image {source_image.path}"
             )
             image = PIL.Image.open(str(source_image.absolute_path))
-            return image.crop(self.bbox)  # type:ignore
+            return image.crop(self.bbox)  # type: ignore
 
     def save_cropped_image_data(
         self,

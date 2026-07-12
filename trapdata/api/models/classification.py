@@ -73,14 +73,14 @@ class APIMothClassifier(
 
         Almost like the base class method, but we need to return the logits as well.
         """
-        predictions = torch.nn.functional.softmax(logits, dim=1)
-        predictions = predictions.cpu().numpy()
+        softmax_scores = torch.nn.functional.softmax(logits, dim=1)
+        predictions = softmax_scores.cpu().numpy()
         logits = logits.cpu()
 
         batch_results = []
 
         for i, pred in enumerate(predictions):
-            class_indices = np.arange(len(pred))
+            class_indices = range(len(pred))
             labels = [self.category_map[i] for i in class_indices]
             logit = logits[i].tolist()
 
@@ -113,11 +113,14 @@ class APIMothClassifier(
         best_label = predictions.labels[np.argmax(predictions.scores)]
         return best_label
 
-    def save_results(
-        self, metadata, batch_output, seconds_per_item, *args, **kwargs
+    def save_results(  # type: ignore[override]
+        self, object_ids, batch_output, seconds_per_item=None, *args, **kwargs
     ) -> list[DetectionResponse]:
-        image_ids = metadata[0]
-        detection_idxes = metadata[1]
+        # `object_ids` is the metadata tuple from the dataset:
+        # (image_ids, detection_indexes). The parameter is named `object_ids`
+        # for compatibility with BinaryClassifier/SpeciesClassifier bases.
+        image_ids = object_ids[0]
+        detection_idxes = object_ids[1]
         for image_id, detection_idx, predictions in zip(
             image_ids, detection_idxes, batch_output
         ):
@@ -158,6 +161,12 @@ class APIMothClassifier(
             raise ValueError(
                 f"Detection index {detection_idx} has mismatched image_id: "
                 f"expected '{image_id}', got '{detection.source_image_id}'"
+            )
+
+        if predictions.logit is None:
+            raise ValueError(
+                f"Detection index {detection_idx} for image '{image_id}' is "
+                "missing logits in its classifier result"
             )
 
         classification = ClassificationResponse(
