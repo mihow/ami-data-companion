@@ -1,3 +1,8 @@
+# Annotations must be deferred: this module is imported by
+# trapdata.db.models.__init__ before sibling model classes are assigned,
+# and some signatures below reference models.TrapImage.
+from __future__ import annotations
+
 import datetime
 import pathlib
 from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence, Union

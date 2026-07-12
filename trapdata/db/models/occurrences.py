@@ -7,6 +7,11 @@ the same individual, tracked over multiple frames in the original images
 from a monitoring session.
 """
 
+# Annotations must be deferred: this module is imported by
+# trapdata.db.models.__init__ before the model classes are assigned,
+# and function signatures below reference models.MonitoringSession.
+from __future__ import annotations
+
 import datetime
 import pathlib
 from typing import Optional
