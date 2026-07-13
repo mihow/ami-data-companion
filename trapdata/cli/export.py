@@ -86,7 +86,7 @@ def occurrences(
     @TODO nested examples in output do not work well with CSV format. Set num_examples to 1 as a workaround.
     """
     events = get_monitoring_sessions_from_db(
-        db_path=settings.database_url,  # type: ignore[arg-type]
+        db_path=settings.database_url,
         base_directory=settings.image_base_path,
     )
 
@@ -99,7 +99,7 @@ def occurrences(
 
     for event in events:
         occurrences += list_occurrences(
-            settings.database_url,  # type: ignore[arg-type]
+            settings.database_url,
             monitoring_session=event,
             classification_threshold=settings.classification_threshold,
             num_examples=num_examples,
@@ -188,7 +188,7 @@ def sessions(
     Export a summary of monitoring sessions from database in the specified format.
     """
     monitoring_events = get_monitoring_sessions_from_db(
-        db_path=settings.database_url,  # type: ignore[arg-type]
+        db_path=settings.database_url,
         base_directory=settings.image_base_path,
     )
     items = []
@@ -227,7 +227,7 @@ def captures(
     Session = get_session_class(settings.database_url)
     session = Session()
     events = get_monitoring_session_by_date(
-        db_path=settings.database_url,  # type: ignore[arg-type]
+        db_path=settings.database_url,
         base_directory=settings.image_base_path,
         event_dates=[date.date()],
     )

@@ -60,7 +60,7 @@ def species_by_track(
     ).scalar_one()
     print(f"Matched of event: {event}")
     get_unique_species_by_track(
-        settings.database_url,  # type: ignore[arg-type]
+        settings.database_url,
         monitoring_session=event,
         classification_threshold=0.1,
     )

@@ -15,7 +15,7 @@ from sqlalchemy import orm
 from trapdata import constants, db
 from trapdata.common.filemanagement import absolute_path, construct_exif, save_image
 from trapdata.common.logs import logger
-from trapdata.common.schemas import FilePath
+from trapdata.common.schemas import DatabaseURL, FilePath
 from trapdata.common.utils import bbox_area, bbox_center, export_report
 from trapdata.db import models
 from trapdata.db.models.images import completely_classified
@@ -482,7 +482,7 @@ def save_classified_objects(db_path, object_ids, classified_objects_data):
 
 
 def get_detected_objects(
-    db_path,
+    db_path: DatabaseURL,
     image_base_path: FilePath,
     monitoring_session=None,
     limit=None,

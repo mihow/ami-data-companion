@@ -20,6 +20,7 @@ import pydantic
 import sqlalchemy as sa
 
 from trapdata import db
+from trapdata.common.schemas import DatabaseURL
 from trapdata.db import models
 
 
@@ -59,7 +60,7 @@ class SpeciesSummaryListItem(pydantic.BaseModel):
 
 
 def list_occurrences(
-    db_path: str,
+    db_path: DatabaseURL,
     monitoring_session: models.MonitoringSession,
     classification_threshold: float = -1,
     num_examples: int = 3,
@@ -86,7 +87,7 @@ def list_occurrences(
 
 
 def list_species(
-    db_path: str,
+    db_path: DatabaseURL,
     image_base_path: pathlib.Path,
     classification_threshold: float = -1,
     limit: Optional[int] = None,
@@ -123,7 +124,7 @@ def list_species(
 
 
 def get_unique_species_by_track(
-    db_path: str,
+    db_path: DatabaseURL,
     monitoring_session=None,
     classification_threshold: float = -1,
     num_examples: int = 3,

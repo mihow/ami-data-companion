@@ -186,7 +186,7 @@ def detections(
     """
     if session_day:
         sessions = get_monitoring_session_by_date(
-            db_path=settings.database_url,  # type: ignore[arg-type]
+            db_path=settings.database_url,
             base_directory=settings.image_base_path,
             event_dates=[session_day.date()],
         )
@@ -221,13 +221,13 @@ def detections(
 @cli.command()
 def occurrences(limit: Optional[int] = 100, offset: int = 0):
     events = get_monitoring_sessions_from_db(
-        db_path=settings.database_url,  # type: ignore[arg-type]
+        db_path=settings.database_url,
         base_directory=settings.image_base_path,
     )
     occurrences: list[models.occurrences.Occurrence] = []
     for event in events:
         occurrences += list_occurrences(
-            settings.database_url,  # type: ignore[arg-type]
+            settings.database_url,
             event,
             classification_threshold=settings.classification_threshold,
             limit=limit,

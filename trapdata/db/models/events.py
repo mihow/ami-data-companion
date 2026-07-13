@@ -9,7 +9,7 @@ from sqlalchemy_utils import aggregated
 
 from trapdata.common.filemanagement import find_images, group_images_by_day
 from trapdata.common.logs import logger
-from trapdata.common.schemas import FilePath
+from trapdata.common.schemas import DatabaseURL, FilePath
 from trapdata.common.utils import export_report
 from trapdata.db import Base, get_session, models
 
@@ -237,7 +237,7 @@ def get_monitoring_sessions_from_filesystem(base_directory):
 
 
 def get_monitoring_sessions_from_db(
-    db_path: str,
+    db_path: DatabaseURL,
     base_directory: Union[pathlib.Path, str, None] = None,
     update_aggregates: bool = True,
 ):
@@ -263,7 +263,7 @@ def get_monitoring_sessions_from_db(
 
 
 def get_monitoring_session_by_date(
-    db_path: str,
+    db_path: DatabaseURL,
     event_dates: list[datetime.date],
     base_directory: Union[pathlib.Path, str, None] = None,
 ):
