@@ -4,6 +4,7 @@ from typing import Optional
 import kivy
 from kivy.app import App
 from kivy.clock import Clock
+from kivy.config import ConfigParser
 from kivy.lang import Builder
 from kivy.properties import (
     BooleanProperty,
@@ -11,7 +12,6 @@ from kivy.properties import (
     ObjectProperty,
     StringProperty,
 )
-from kivy.config import ConfigParser
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.gridlayout import GridLayout
@@ -96,9 +96,9 @@ class LaunchScreenButton(Button):
 
         if self.screen_manager and self.screen_name:
             self.screen_manager.current = self.screen_name
-            self.screen_manager.get_screen(
-                self.screen_name
-            ).monitoring_session = self.monitoring_session
+            self.screen_manager.get_screen(self.screen_name).monitoring_session = (
+                self.monitoring_session
+            )
 
 
 class MonitoringSessionRow(BoxLayout):

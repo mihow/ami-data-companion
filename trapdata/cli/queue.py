@@ -13,7 +13,7 @@ from trapdata.db.models.queue import (
     clear_all_queues,
 )
 
-cli = typer.Typer(no_args_is_help=True)
+cli: typer.Typer = typer.Typer(no_args_is_help=True)
 
 console = Console()
 

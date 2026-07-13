@@ -35,7 +35,11 @@ from .schemas import (
 )
 from .schemas import PipelineRequest as PipelineRequest_
 from .schemas import PipelineResultsResponse as PipelineResponse_
-from .schemas import ProcessingServiceInfoResponse, SourceImage, SourceImageResponse
+from .schemas import (
+    ProcessingServiceInfoResponse,
+    SourceImage,
+    SourceImageResponse,
+)
 
 
 @asynccontextmanager
@@ -69,7 +73,9 @@ _classifier_choices = dict(
 )
 
 
-PipelineChoice = enum.Enum("PipelineChoice", _classifier_choices)
+# Members are built dynamically from CLASSIFIER_CHOICES, so mypy cannot
+# determine them statically.
+PipelineChoice = enum.Enum("PipelineChoice", _classifier_choices)  # type: ignore[misc]
 
 
 def should_filter_detections(Classifier: type[APIMothClassifier]) -> bool:
@@ -84,7 +90,7 @@ def make_category_map_response(
 ) -> AlgorithmCategoryMapResponse:
     categories_sorted_by_index = sorted(model.category_map.items(), key=lambda x: x[0])
     # as list of dicts:
-    categories_sorted_by_index = [
+    category_data_sorted_by_index: list[dict] = [
         {
             "index": index,
             "label": label,
@@ -92,9 +98,11 @@ def make_category_map_response(
         }
         for index, label in categories_sorted_by_index
     ]
-    label_strings_sorted_by_index = [cat["label"] for cat in categories_sorted_by_index]
+    label_strings_sorted_by_index = [
+        cat["label"] for cat in category_data_sorted_by_index
+    ]
     return AlgorithmCategoryMapResponse(
-        data=categories_sorted_by_index,
+        data=category_data_sorted_by_index,
         labels=label_strings_sorted_by_index,
         uri=model.labels_path,
     )
@@ -169,14 +177,16 @@ def make_pipeline_config_response(
 
 
 class PipelineRequest(PipelineRequest_):
-    pipeline: PipelineChoice = pydantic.Field(
+    # Narrows the base class `str` field to the dynamic PipelineChoice enum.
+    pipeline: PipelineChoice = pydantic.Field(  # type: ignore[assignment]
         description=PipelineRequest_.model_fields["pipeline"].description,
         examples=list(_classifier_choices.keys()),
     )
 
 
 class PipelineResponse(PipelineResponse_):
-    pipeline: PipelineChoice = pydantic.Field(
+    # Narrows the base class `str` field to the dynamic PipelineChoice enum.
+    pipeline: PipelineChoice = pydantic.Field(  # type: ignore[assignment]
         PipelineChoice,
         description=PipelineResponse_.model_fields["pipeline"].description,
         examples=list(_classifier_choices.keys()),

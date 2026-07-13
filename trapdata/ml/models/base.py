@@ -1,4 +1,5 @@
 import json
+import pathlib
 from dataclasses import dataclass
 from math import ceil
 from typing import Union
@@ -70,12 +71,12 @@ class InferenceBaseClass:
     image_base_path: FilePath
     name = "Unknown Inference Model"
     description = str()
-    model_type = None
-    device = None
-    weights_path = None
-    weights = None
-    labels_path = None
-    category_map = {}
+    model_type: Union[str, None] = None
+    device: Union[str, torch.device, None] = None
+    weights_path: Union[str, None] = None
+    weights: Union[pathlib.Path, None] = None
+    labels_path: Union[str, None] = None
+    category_map: dict[int, str] = {}
     num_classes: Union[int, None] = None  # Will use len(category_map) if None
     lookup_gbif_names: bool = False
     default_taxon_rank: str = "SPECIES"
@@ -84,7 +85,7 @@ class InferenceBaseClass:
     transforms: torchvision.transforms.Compose
     batch_size = 4
     num_workers = 1
-    user_data_path = None
+    user_data_path: Union[FilePath, None] = None
     type = "unknown"
     stage = 0
     single = True

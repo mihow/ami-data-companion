@@ -7,6 +7,11 @@ the same individual, tracked over multiple frames in the original images
 from a monitoring session.
 """
 
+# Annotations must be deferred: this module is imported by
+# trapdata.db.models.__init__ before the model classes are assigned,
+# and function signatures below reference models.MonitoringSession.
+from __future__ import annotations
+
 import datetime
 import pathlib
 from typing import Optional
@@ -15,6 +20,7 @@ import pydantic
 import sqlalchemy as sa
 
 from trapdata import db
+from trapdata.common.schemas import DatabaseURL
 from trapdata.db import models
 
 
@@ -54,7 +60,7 @@ class SpeciesSummaryListItem(pydantic.BaseModel):
 
 
 def list_occurrences(
-    db_path: str,
+    db_path: DatabaseURL,
     monitoring_session: models.MonitoringSession,
     classification_threshold: float = -1,
     num_examples: int = 3,
@@ -71,7 +77,7 @@ def list_occurrences(
         offset=offset,
     ):
         prepped = {k.split("sequence_", 1)[-1]: v for k, v in item.items()}
-        if prepped["id"]:
+        if prepped["id"] and monitoring_session.day:
             prepped["id"] = sequence_display_name(prepped["id"])
             prepped["event"] = monitoring_session.day.isoformat()
             prepped["deployment"] = monitoring_session.deployment
@@ -81,7 +87,7 @@ def list_occurrences(
 
 
 def list_species(
-    db_path: str,
+    db_path: DatabaseURL,
     image_base_path: pathlib.Path,
     classification_threshold: float = -1,
     limit: Optional[int] = None,
@@ -118,7 +124,7 @@ def list_species(
 
 
 def get_unique_species_by_track(
-    db_path: str,
+    db_path: DatabaseURL,
     monitoring_session=None,
     classification_threshold: float = -1,
     num_examples: int = 3,

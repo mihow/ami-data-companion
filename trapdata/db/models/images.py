@@ -1,6 +1,6 @@
 import datetime
 import pathlib
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 import sqlalchemy as sa
 from pydantic import BaseModel
@@ -14,6 +14,10 @@ from trapdata.common.filemanagement import (
     get_image_timestamp,
 )
 from trapdata.db import Base, get_session
+
+if TYPE_CHECKING:
+    from trapdata.db.models.detections import DetectedObject
+    from trapdata.db.models.events import MonitoringSession
 
 
 class CaptureListItem(BaseModel):
@@ -39,18 +43,30 @@ class CaptureDetail(CaptureListItem):
 class TrapImage(Base):
     __tablename__ = "images"
 
-    id = sa.Column(sa.Integer, primary_key=True)
-    monitoring_session_id = sa.Column(sa.ForeignKey("monitoring_sessions.id"))
-    base_path = sa.Column(sa.String(255))
-    path = sa.Column(sa.String(255))
-    timestamp = sa.Column(sa.DateTime(timezone=True))
-    filesize = sa.Column(sa.Integer)
-    last_read = sa.Column(sa.DateTime)
-    last_processed = sa.Column(sa.DateTime)
-    in_queue = sa.Column(sa.Boolean, default=False)
-    notes = sa.Column(sa.JSON)
-    width = sa.Column(sa.Integer)
-    height = sa.Column(sa.Integer)
+    id: orm.Mapped[int] = orm.mapped_column(primary_key=True)
+    monitoring_session_id: orm.Mapped[Optional[int]] = orm.mapped_column(
+        sa.ForeignKey("monitoring_sessions.id"), nullable=True
+    )
+    base_path: orm.Mapped[Optional[str]] = orm.mapped_column(
+        sa.String(255), nullable=True
+    )
+    path: orm.Mapped[Optional[str]] = orm.mapped_column(sa.String(255), nullable=True)
+    timestamp: orm.Mapped[Optional[datetime.datetime]] = orm.mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+    filesize: orm.Mapped[Optional[int]] = orm.mapped_column(sa.Integer, nullable=True)
+    last_read: orm.Mapped[Optional[datetime.datetime]] = orm.mapped_column(
+        sa.DateTime, nullable=True
+    )
+    last_processed: orm.Mapped[Optional[datetime.datetime]] = orm.mapped_column(
+        sa.DateTime, nullable=True
+    )
+    in_queue: orm.Mapped[Optional[bool]] = orm.mapped_column(
+        sa.Boolean, default=False, nullable=True
+    )
+    notes: orm.Mapped[Optional[str]] = orm.mapped_column(sa.JSON, nullable=True)
+    width: orm.Mapped[Optional[int]] = orm.mapped_column(sa.Integer, nullable=True)
+    height: orm.Mapped[Optional[int]] = orm.mapped_column(sa.Integer, nullable=True)
     # position
     # diag
     # centroid
@@ -100,14 +116,14 @@ class TrapImage(Base):
             session.commit()
 
     # @TODO let's keep the precious detected objects, even if the Monitoring Session or Image is deleted?
-    detected_objects = orm.relationship(
+    detected_objects: orm.Mapped[list["DetectedObject"]] = orm.relationship(
         "DetectedObject",
         back_populates="image",
         cascade="all, delete-orphan",  # @TODO no! do not delete orphans? processing time is precious
         lazy="joined",
     )
 
-    monitoring_session = orm.relationship(
+    monitoring_session: orm.Mapped[Optional["MonitoringSession"]] = orm.relationship(
         "MonitoringSession",
         back_populates="images",
         lazy="joined",
@@ -118,23 +134,25 @@ class TrapImage(Base):
         """Have all detected objects been classified"""
 
     def report_data(self) -> CaptureListItem:
+        if self.timestamp is None:
+            raise ValueError(f"Image id {self.id} has no timestamp")
         return CaptureListItem(
             id=self.id,
             source_image=f"{constants.IMAGE_BASE_URL}vermont/snapshots/{self.path}",
             timestamp=self.timestamp,
             last_read=self.last_read,
             last_processed=self.last_processed,
-            in_queue=self.in_queue,
+            in_queue=bool(self.in_queue),
             num_detections=self.num_detected_objects,
         )
 
     def report_detail(self) -> CaptureDetail:
         return CaptureDetail(
             **self.report_data().model_dump(),
-            event=self.monitoring_session.day,
-            width=self.width,
-            height=self.height,
-            filesize=self.filesize,
+            event=self.monitoring_session.day if self.monitoring_session else None,
+            width=self.width or 0,
+            height=self.height or 0,
+            filesize=self.filesize or 0,
             detections=[
                 obj.report_data_simple().model_dump() for obj in self.detected_objects
             ],

@@ -26,7 +26,7 @@ from trapdata.db.models.events import (
 )
 from trapdata.db.models.occurrences import Occurrence, list_occurrences
 
-cli = typer.Typer(no_args_is_help=True)
+cli: typer.Typer = typer.Typer(no_args_is_help=True)
 
 
 class ExportFormat(str, enum.Enum):
@@ -86,7 +86,8 @@ def occurrences(
     @TODO nested examples in output do not work well with CSV format. Set num_examples to 1 as a workaround.
     """
     events = get_monitoring_sessions_from_db(
-        db_path=settings.database_url, base_directory=settings.image_base_path
+        db_path=settings.database_url,
+        base_directory=settings.image_base_path,
     )
 
     occurrences: list[Occurrence] = []
@@ -171,7 +172,7 @@ def detections(
         settings.database_url,
         limit=limit,
         offset=offset,
-        image_base_path=settings.image_base_path,
+        image_base_path=settings.image_base_path,  # type: ignore[arg-type]
     )
     logger.info(f"Preparing to export {len(objects)} records as {format}")
     df = pd.DataFrame([obj.report_data().model_dump() for obj in objects])
@@ -187,7 +188,8 @@ def sessions(
     Export a summary of monitoring sessions from database in the specified format.
     """
     monitoring_events = get_monitoring_sessions_from_db(
-        db_path=settings.database_url, base_directory=settings.image_base_path
+        db_path=settings.database_url,
+        base_directory=settings.image_base_path,
     )
     items = []
     for event in monitoring_events:
@@ -234,7 +236,8 @@ def captures(
 
     event = events[0]
     captures = get_monitoring_session_images(settings.database_url, event, limit=100)
-    [session.add(img) for img in captures]
+    for img in captures:
+        session.add(img)
 
     df = pd.DataFrame([img.report_detail().model_dump() for img in captures])
     return export(df=df, format=format, outfile=outfile)

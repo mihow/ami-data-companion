@@ -106,7 +106,7 @@ def register_pipelines(
     full_service_name = get_full_service_name(service_name)
 
     # Get projects to register for
-    projects_to_process = []
+    projects_to_process: list[dict] = []
     if project_ids:
         # Use specified project IDs
         projects_to_process = [

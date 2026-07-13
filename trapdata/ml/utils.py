@@ -12,7 +12,7 @@ import tempfile
 import time
 import urllib.error
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional
+from typing import IO, Optional
 from urllib.parse import urlparse
 
 import pandas as pd
@@ -21,9 +21,6 @@ import PIL.ImageFile
 import requests
 import torch
 import torchvision
-
-if TYPE_CHECKING:
-    from _typeshed import SupportsRead
 
 from trapdata import logger
 
@@ -122,12 +119,12 @@ def decode_base64_string(string) -> io.BytesIO:
 
 
 def open_image(
-    fp: str | bytes | pathlib.Path | SupportsRead[bytes], raise_exception: bool = True
+    fp: str | bytes | pathlib.Path | IO[bytes], raise_exception: bool = True
 ) -> PIL.Image.Image | None:
     """
     Wrapper from PIL.Image.open that handles errors and converts to RGB.
     """
-    img = None
+    img: PIL.Image.Image | None = None
     try:
         img = PIL.Image.open(fp)
     except PIL.UnidentifiedImageError:

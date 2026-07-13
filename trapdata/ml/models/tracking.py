@@ -1,7 +1,7 @@
 import datetime
 import math
 from collections import namedtuple
-from typing import Generator, Iterable, Optional, Sequence, Union
+from typing import Generator, Optional, Sequence, Union, cast
 
 import numpy as np
 import PIL.Image
@@ -52,7 +52,7 @@ def l1_normalize_batch(a: np.ndarray) -> np.ndarray:
     return normed
 
 
-def cosine_similarity(img1_ftrs: torch.Tensor, img2_ftrs: torch.Tensor) -> float:
+def cosine_similarity(img1_ftrs: Sequence[float], img2_ftrs: Sequence[float]) -> float:
     """
     Finds cosine similarity between a pair of cropped images.
 
@@ -132,8 +132,8 @@ def distance_ratio(bb1: BoundingBox, bb2: BoundingBox, img_diag: float) -> float
 
 
 def total_cost(
-    img1_features: Iterable[float],
-    img2_features: Iterable[float],
+    img1_features: Sequence[float],
+    img2_features: Sequence[float],
     bb1: BoundingBox,
     bb2: BoundingBox,
     image_diagonal: float,
@@ -418,12 +418,22 @@ class UntrackedObjectsIterableDatabaseDataset(torch.utils.data.IterableDataset):
     def data_for_tracking(
         self, record: DetectedObject
     ) -> tuple[torch.Tensor, tuple, int]:
+        if record.bbox is None:
+            raise ValueError(
+                f"Detected object {record.id} has no bounding box, "
+                "cannot prepare data for tracking"
+            )
+        if record.source_image_width is None or record.source_image_height is None:
+            raise ValueError(
+                f"Detected object {record.id} is missing source image dimensions, "
+                "cannot prepare data for tracking"
+            )
         image_data = self.transform(record.cropped_image_data())
         bbox = tuple(record.bbox)
         diagonal = image_diagonal(record.source_image_width, record.source_image_height)
         return image_data, bbox, diagonal
 
-    def collate_pairs():
+    def collate_pairs(self):
         pass
 
 
@@ -535,7 +545,13 @@ def new_sequence(
     Create a new sequence ID and assign it to the current & previous detections.
     """
     # obj_current.sequence_id = uuid.uuid4() # @TODO ensure this is unique, or
-    sequence_id = make_sequence_id(obj_previous.monitoring_session.day, obj_previous.id)
+    monitoring_session = obj_previous.monitoring_session
+    if monitoring_session is None or monitoring_session.day is None:
+        raise ValueError(
+            f"Detected object {obj_previous.id} has no monitoring session day, "
+            "cannot create a sequence ID"
+        )
+    sequence_id = make_sequence_id(monitoring_session.day, obj_previous.id)
     obj_previous.sequence_id = sequence_id
     obj_previous.sequence_frame = 0
 
@@ -560,7 +576,13 @@ def assign_solo_sequence(
     Create a new sequence ID and assign it to the current & previous detections.
     """
     # obj_current.sequence_id = uuid.uuid4() # @TODO ensure this is unique, or
-    sequence_id = make_sequence_id(obj_current.monitoring_session.day, obj_current.id)
+    monitoring_session = obj_current.monitoring_session
+    if monitoring_session is None or monitoring_session.day is None:
+        raise ValueError(
+            f"Detected object {obj_current.id} has no monitoring session day, "
+            "cannot create a sequence ID"
+        )
+    sequence_id = make_sequence_id(monitoring_session.day, obj_current.id)
 
     obj_current.sequence_id = sequence_id
     obj_current.sequence_frame = 0
@@ -601,6 +623,11 @@ def assign_sequence(
     obj_current.sequence_previous_cost = final_cost
     obj_current.sequence_previous_id = obj_previous.id
     if obj_previous.sequence_id:
+        if obj_previous.sequence_frame is None:
+            raise ValueError(
+                f"Detected object {obj_previous.id} has a sequence ID "
+                "but no sequence frame number"
+            )
         obj_current.sequence_id = obj_previous.sequence_id
         obj_current.sequence_frame = obj_previous.sequence_frame + 1
     else:
@@ -686,11 +713,17 @@ def compare_objects(
                 )
                 break
 
+            if obj_current.bbox is None or obj_previous.bbox is None:
+                raise ValueError(
+                    f"Detected objects {obj_current.id} and {obj_previous.id} "
+                    "must have bounding boxes to calculate a tracking cost"
+                )
+
             final_cost = total_cost(
                 obj_current.cnn_features,
                 obj_previous.cnn_features,
-                bb1=tuple(obj_current.bbox),
-                bb2=tuple(obj_previous.bbox),
+                bb1=cast(BoundingBox, tuple(obj_current.bbox)),
+                bb2=cast(BoundingBox, tuple(obj_previous.bbox)),
                 image_diagonal=image_diagonal(img_shape[0], img_shape[1]),
             )
             # cost = TrackingCostOriginal(
@@ -785,7 +818,7 @@ def find_all_tracks(
         n_current = i
         n_previous = max(n_current - 1, 0)
         image_current = images[n_current]
-        image_previous = images[n_previous]
+        image_previous: Optional[TrapImage] = images[n_previous]
         if image_current == image_previous:
             image_previous = None
 
@@ -833,7 +866,7 @@ def summarize_tracks(
         )
         sequences[sequence_id] = [
             dict(  # noqa
-                event=obj.monitoring_session.day,
+                event=obj.monitoring_session.day if obj.monitoring_session else None,
                 sequence=sequence_id,
                 frame=obj.sequence_frame,
                 image=obj.image_id,

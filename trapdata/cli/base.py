@@ -1,9 +1,8 @@
 import pathlib
-from typing import Annotated, Optional
+from typing import Optional
 
 import typer
 
-from trapdata.api.api import CLASSIFIER_CHOICES
 from trapdata.cli import db, export, queue, settings, shell, show, test, worker
 from trapdata.db.base import get_session_class
 from trapdata.db.models.events import get_or_create_monitoring_sessions
@@ -11,7 +10,9 @@ from trapdata.db.models.queue import add_monitoring_session_to_queue
 from trapdata.ml.pipeline import start_pipeline
 
 # don't display variable values in errors:
-cli = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
+cli: typer.Typer = typer.Typer(
+    no_args_is_help=True, pretty_exceptions_show_locals=False
+)
 cli.add_typer(export.cli, name="export", help="Export data in various formats")
 cli.add_typer(shell.cli, name="shell", help="Open an interactive shell")
 cli.add_typer(test.cli, name="test", help="Run tests")

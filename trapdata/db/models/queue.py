@@ -1,10 +1,10 @@
 from collections import OrderedDict
-from typing import Sequence, Union
+from typing import Sequence
 
 import sqlalchemy as sa
 
 from trapdata import constants, logger
-from trapdata.common.schemas import FilePath
+from trapdata.common.schemas import DatabaseURL, FilePath
 from trapdata.db import get_session
 from trapdata.db.models.detections import DetectedObject
 from trapdata.db.models.events import MonitoringSession
@@ -15,7 +15,7 @@ class QueueManager:
     name = "Unnamed Queue"
     base_directory: FilePath
 
-    def __init__(self, db_path: str, base_directory: FilePath):
+    def __init__(self, db_path: DatabaseURL, base_directory: FilePath):
         self.db_path = db_path
         self.base_directory = base_directory
 
@@ -163,7 +163,7 @@ class DetectedObjectQueue(QueueManager):
             .scalar_subquery()
         )
 
-    def queue_count(self):
+    def queue_count(self) -> int:
         logger.debug("Getting length of detected object queue")
         with get_session(self.db_path) as sesh:
             stmt = sa.select(sa.func.count(DetectedObject.id)).where(
@@ -174,9 +174,9 @@ class DetectedObjectQueue(QueueManager):
                 )
             )
             count = sesh.execute(stmt).scalar()
-            return count
+            return count or 0
 
-    def unprocessed_count(self):
+    def unprocessed_count(self) -> int:
         with get_session(self.db_path) as sesh:
             stmt = sa.select(sa.func.count(DetectedObject.id)).where(
                 (
@@ -185,9 +185,9 @@ class DetectedObjectQueue(QueueManager):
                 )
             )
             count = sesh.execute(stmt).scalar()
-            return count
+            return count or 0
 
-    def done_count(self):
+    def done_count(self) -> int:
         with get_session(self.db_path) as sesh:
             stmt = sa.select(sa.func.count(DetectedObject.id)).where(
                 (
@@ -196,7 +196,7 @@ class DetectedObjectQueue(QueueManager):
                 )
             )
             count = sesh.execute(stmt).scalar()
-            return count
+            return count or 0
 
     def add_unprocessed(self, *_) -> None:
         logger.info("Adding detected objects in deployment to queue")
@@ -286,7 +286,7 @@ class UnclassifiedObjectQueue(QueueManager):
             .scalar_subquery()
         )
 
-    def queue_count(self) -> Union[int, None]:
+    def queue_count(self) -> int:
         logger.debug("Getting length of unclassified object queue")
         with get_session(self.db_path) as sesh:
             stmt = sa.select(sa.func.count(DetectedObject.id)).where(
@@ -297,9 +297,9 @@ class UnclassifiedObjectQueue(QueueManager):
                 )
             )
             count = sesh.execute(stmt).scalar()
-            return count
+            return count or 0
 
-    def unprocessed_count(self) -> Union[int, None]:
+    def unprocessed_count(self) -> int:
         with get_session(self.db_path) as sesh:
             stmt = sa.select(sa.func.count(DetectedObject.id)).where(
                 (
@@ -308,9 +308,9 @@ class UnclassifiedObjectQueue(QueueManager):
                 )
             )
             count = sesh.execute(stmt).scalar()
-            return count
+            return count or 0
 
-    def done_count(self) -> Union[int, None]:
+    def done_count(self) -> int:
         with get_session(self.db_path) as sesh:
             stmt = sa.select(sa.func.count(DetectedObject.id)).where(
                 (
@@ -319,7 +319,7 @@ class UnclassifiedObjectQueue(QueueManager):
                 )
             )
             count = sesh.execute(stmt).scalar()
-            return count
+            return count or 0
 
     def add_unprocessed(self, *_) -> None:
         logger.info("Adding unclassified objects in deployment to queue")

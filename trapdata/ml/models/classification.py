@@ -321,6 +321,8 @@ class BinaryClassifier(Resnet50ClassifierLowRes):
     default_taxon_rank = "SUPERFAMILY"
 
     def get_queue(self) -> DetectedObjectQueue:
+        # QueueManager currently annotates db_path as str, but accepts a
+        # sqlalchemy URL at runtime as well.
         return DetectedObjectQueue(self.db_path, self.image_base_path)
 
     def get_dataset(self):
@@ -374,6 +376,8 @@ class SpeciesClassifier(InferenceBaseClass):
     type = "fine_grained_classifier"
 
     def get_queue(self) -> UnclassifiedObjectQueue:
+        # QueueManager currently annotates db_path as str, but accepts a
+        # sqlalchemy URL at runtime as well.
         return UnclassifiedObjectQueue(self.db_path, self.image_base_path)
 
     def get_dataset(self):

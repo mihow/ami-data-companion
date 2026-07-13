@@ -284,8 +284,9 @@ class TrapDataApp(App):
 
     def build_settings(self, settings):
         kivy_settings = {}
-        properties = Settings.schema()["properties"]  # Main list of settings
-        definitions = Settings.schema()["definitions"]  # Enum choices for drop-downs
+        schema = Settings.model_json_schema()
+        properties = schema["properties"]  # Main list of settings
+        definitions = schema.get("$defs", {})  # Enum choices for drop-downs
         for key, options in properties.items():
             section = options.get("kivy_section", "Other")
             type_ = options.get("kivy_type", "string")
@@ -293,15 +294,19 @@ class TrapDataApp(App):
             setting = {
                 "key": key,
                 "type": type_,
-                "title": options["title"],
-                "desc": options["description"],
+                "title": options.get("title", key.replace("_", " ").title()),
+                "desc": options.get("description", ""),
                 "section": section,
             }
             # @TODO the following seems sketchy, is there a parser for this format? (OpenAPI?)
-            if type_ == "options" and "allOf" in options:
-                choice_type = options["allOf"][0]["$ref"].split("/")[-1]
-                choices = definitions[choice_type]["enum"]
-                setting["options"] = choices
+            if type_ == "options":
+                ref = options.get("$ref") or (
+                    options["allOf"][0].get("$ref") if "allOf" in options else None
+                )
+                if ref:
+                    choice_type = ref.split("/")[-1]
+                    choices = definitions[choice_type]["enum"]
+                    setting["options"] = choices
             kivy_settings[section].append(setting)
 
         for section, items in kivy_settings.items():

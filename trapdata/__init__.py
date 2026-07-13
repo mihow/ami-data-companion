@@ -15,12 +15,12 @@ sentry_sdk.init(
 
 
 __all__ = [
-    logger,
-    utils,
-    constants,
-    TrapImage,
-    DetectedObject,
-    MonitoringSession,
+    "logger",
+    "utils",
+    "constants",
+    "TrapImage",
+    "DetectedObject",
+    "MonitoringSession",
 ]
 
 # Required for PyTorch. Default on Windows.
