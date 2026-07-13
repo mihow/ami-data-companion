@@ -208,6 +208,14 @@ ami gradio
 
 ## ⚠️ Gotchas and Learnings
 
+### Typing & Validation (SQLAlchemy 2.0 / Pydantic v2)
+- **DB models use typed `Mapped[]` columns:** All models in `trapdata/db/models/` use SQLAlchemy 2.0 `orm.Mapped[...]` / `orm.mapped_column(...)`. Non-PK columns are `Optional` and explicitly `nullable=True` to match the original schema.
+- **Import order in `db/models/__init__.py` is not load-bearing anymore:** `detections.py` and `occurrences.py` use `from __future__ import annotations` because their signatures reference sibling models via the package (`models.TrapImage`). Don't remove those future imports.
+- **Settings use pydantic-settings v2:** `SettingsConfigDict` instead of `class Config`; Kivy panel metadata lives in each field's `Field(json_schema_extra={"kivy_type": ..., "kivy_section": ...})`; the Kivy INI is read by `KivySettingsSource` registered in `settings_customise_sources`. Source priority: init > env > .env > Kivy INI > secrets.
+- **Model-choice enums are dynamic:** `ObjectDetectorChoice` etc. are built with the functional Enum API, so annotations that use them need `# type: ignore[valid-type]`.
+- **Run `uv run mypy trapdata`** — it must stay at zero errors (config in `pyproject.toml`).
+- **Pass `settings.database_url` (a SQLAlchemy `URL`) through as-is:** db functions accept `DatabaseURL = Union[str, URL]`. Avoid `str(url)` — it masks passwords; use `url.render_as_string(hide_password=False)` if a string is truly required.
+
 ### Database
 - **Queue system:** Images and detections have `in_queue` boolean flag
 - **Aggregates are cached:** Call `update_aggregates()` after batch operations

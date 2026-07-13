@@ -262,16 +262,18 @@ class TestSourceImageSchema(TestCase):
     def test_url(self):
         # Don't trust placeholder image services
         # Don't trust placeholder image services
+        # Wikimedia only serves a fixed list of thumbnail widths for this
+        # file, see https://w.wiki/GHai
         url = (
             "https://upload.wikimedia.org/wikipedia/en/thumb/8/80/"
-            "Wikipedia-logo-v2.svg/103px-Wikipedia-logo-v2.svg.png"
+            "Wikipedia-logo-v2.svg/250px-Wikipedia-logo-v2.svg.png"
         )
         source_image = SourceImage(id="1", url=url)
         self.assertEqual(source_image.url, url)
         img = source_image.open()
         self.assertIsNotNone(img)
         assert img is not None
-        self.assertEqual(img.size, (103, 94))
+        self.assertEqual(img.size, (250, 229))
         img.close()
 
     def test_bad_base64(self):
